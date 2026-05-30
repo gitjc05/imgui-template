@@ -1,0 +1,86 @@
+#include "texture_2d.h"
+
+#include <stdexcept>
+#include <utility>
+
+namespace {
+GLint internalFormatFor(GLenum pixelFormat) {
+    switch (pixelFormat) {
+    case GL_RED:
+        return GL_R8;
+    case GL_RGB:
+    case GL_BGR:
+        return GL_RGB8;
+    case GL_RGBA:
+    case GL_BGRA:
+        return GL_RGBA8;
+    default:
+        throw std::invalid_argument("Unsupported texture pixel format");
+    }
+}
+} // namespace
+
+Texture2D::Texture2D() {
+    glGenTextures(1, &id_);
+    glBindTexture(GL_TEXTURE_2D, id_);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+}
+
+Texture2D::~Texture2D() {
+    if (id_ != 0) {
+        glDeleteTextures(1, &id_);
+    }
+}
+
+Texture2D::Texture2D(Texture2D&& other) noexcept
+    : id_(std::exchange(other.id_, 0)),
+      width_(std::exchange(other.width_, 0)),
+      height_(std::exchange(other.height_, 0)) {}
+
+Texture2D& Texture2D::operator=(Texture2D&& other) noexcept {
+    if (this != &other) {
+        if (id_ != 0) {
+            glDeleteTextures(1, &id_);
+        }
+        id_ = std::exchange(other.id_, 0);
+        width_ = std::exchange(other.width_, 0);
+        height_ = std::exchange(other.height_, 0);
+    }
+    return *this;
+}
+
+void Texture2D::upload(int width, int height, GLenum pixelFormat, const void* pixels) {
+    if (width <= 0 || height <= 0 || pixels == nullptr) {
+        throw std::invalid_argument("Texture upload requires non-empty pixel data");
+    }
+
+    const GLint rgbaSwizzle[] = {GL_RED, GL_GREEN, GL_BLUE, GL_ALPHA};
+    const GLint grayscaleSwizzle[] = {GL_RED, GL_RED, GL_RED, GL_ONE};
+
+    glBindTexture(GL_TEXTURE_2D, id_);
+    glTexParameteriv(
+        GL_TEXTURE_2D,
+        GL_TEXTURE_SWIZZLE_RGBA,
+        pixelFormat == GL_RED ? grayscaleSwizzle : rgbaSwizzle);
+
+    GLint unpackAlignment = 0;
+    glGetIntegerv(GL_UNPACK_ALIGNMENT, &unpackAlignment);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D(
+        GL_TEXTURE_2D,
+        0,
+        internalFormatFor(pixelFormat),
+        width,
+        height,
+        0,
+        pixelFormat,
+        GL_UNSIGNED_BYTE,
+        pixels);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, unpackAlignment);
+
+    width_ = width;
+    height_ = height;
+}
