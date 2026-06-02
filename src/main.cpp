@@ -14,8 +14,8 @@
 #include <imgui_impl_opengl3.h>
 
 #include "app_ui.h"
-#include "opencv_texture.h"
 #include "texture_2d.h"
+#include "ui_update.h"
 
 namespace {
 constexpr int kImageWidth = 512;
@@ -83,15 +83,23 @@ int main() {
 
     {
         Texture2D primaryTexture;
-        const cv::Mat demoImage = makeDemoImage();
-        uploadCvMat(primaryTexture, demoImage);
-
         AppUi ui(primaryTexture);
-        ui.setRightColumnItems(makeItems("Column item", 80));
-        ui.setLowerRowItems(makeItems("Lower row item", 80));
+        UiUpdateQueue updates;
+        if (!updates.tryPublish(UiUpdate{
+                .primaryImage = makeDemoImage(),
+                .rightColumnItems = makeItems("Column item", 80),
+                .lowerRowItems = makeItems("Lower row item", 80),
+            })) {
+            std::cerr << "Failed to queue initial UI update\n";
+        }
 
         while (glfwWindowShouldClose(window) == GLFW_FALSE) {
             glfwPollEvents();
+
+            UiUpdate update;
+            if (updates.tryConsumeLatest(update)) {
+                ui.applyUpdate(std::move(update));
+            }
 
             ImGui_ImplOpenGL3_NewFrame();
             ImGui_ImplGlfw_NewFrame();

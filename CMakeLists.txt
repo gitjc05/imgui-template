@@ -34,6 +34,7 @@ add_executable(imgui_template
     src/main.cpp
     src/opencv_texture.cpp
     src/texture_2d.cpp
+    src/ui_update.cpp
 )
 target_include_directories(imgui_template PRIVATE include ${OpenCV_INCLUDE_DIRS})
 target_compile_features(imgui_template PRIVATE cxx_std_20)

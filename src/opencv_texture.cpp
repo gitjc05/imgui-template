@@ -33,6 +33,5 @@ void uploadCvMat(Texture2D& texture, const cv::Mat& image) {
         throw std::invalid_argument("Primary image cv::Mat must have 1, 3, or 4 channels");
     }
 
-    const cv::Mat contiguous = image.isContinuous() ? image : image.clone();
-    texture.upload(contiguous.cols, contiguous.rows, pixelFormat, contiguous.data);
+    texture.upload(image.cols, image.rows, pixelFormat, image.data, image.step[0]);
 }

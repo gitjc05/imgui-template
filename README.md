@@ -14,6 +14,39 @@ The texture scales with a constant aspect ratio. Its right edge touches the
 text column and its bottom edge touches the lower text section, without unused
 panel space between them.
 
+## Threaded Handoff
+
+`UiUpdateQueue` is a bounded, lock-free single-producer/single-consumer queue
+for handing completed processing results to the GUI thread. Publishing moves
+the `cv::Mat` header and vector storage into the queue without copying image
+pixels or text items. The GUI consumes only the newest pending update and drops
+stale queued frames.
+
+The processing thread should publish completed data without waiting:
+
+```cpp
+UiUpdate update{
+    .primaryImage = std::move(processedImage),
+    .rightColumnItems = std::move(rightItems),
+    .lowerRowItems = std::move(lowerItems),
+};
+
+if (!updates.tryPublish(std::move(update))) {
+    // Queue is full: drop this update and keep processing.
+}
+```
+
+Each field is optional, so publish only the image or list that changed. Treat a
+published `cv::Mat` as immutable. If the processing pipeline must immediately
+reuse its pixel buffer, clone the mat on the processing thread before
+publishing.
+
+Only the GUI thread calls `AppUi::applyUpdate()`, `uploadCvMat()`, OpenGL, and
+Dear ImGui. Repeated images with the same format and dimensions use
+`glTexSubImage2D()`. Row-strided OpenCV mats upload directly without a
+GUI-thread clone. The text panels use `ImGuiListClipper` so only visible rows
+are submitted each frame.
+
 ## Build
 
 From a regular Windows terminal:

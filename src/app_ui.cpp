@@ -6,7 +6,21 @@
 
 #include <imgui.h>
 
+#include "opencv_texture.h"
+
 AppUi::AppUi(Texture2D& primaryTexture) noexcept : primaryTexture_(primaryTexture) {}
+
+void AppUi::applyUpdate(UiUpdate update) {
+    if (update.primaryImage.has_value()) {
+        uploadCvMat(primaryTexture_, *update.primaryImage);
+    }
+    if (update.rightColumnItems.has_value()) {
+        setRightColumnItems(std::move(*update.rightColumnItems));
+    }
+    if (update.lowerRowItems.has_value()) {
+        setLowerRowItems(std::move(*update.lowerRowItems));
+    }
+}
 
 void AppUi::setRightColumnItems(std::vector<std::string> items) noexcept {
     rightColumnItems_ = std::move(items);
@@ -17,8 +31,14 @@ void AppUi::setLowerRowItems(std::vector<std::string> items) noexcept {
 }
 
 void AppUi::renderTextItems(const std::vector<std::string>& items) {
-    for (const std::string& item : items) {
-        ImGui::BulletText("%s", item.c_str());
+    ImGuiListClipper clipper;
+    clipper.Begin(static_cast<int>(items.size()));
+    while (clipper.Step()) {
+        for (int index = clipper.DisplayStart; index < clipper.DisplayEnd; ++index) {
+            ImGui::Bullet();
+            ImGui::SameLine();
+            ImGui::TextUnformatted(items[static_cast<std::size_t>(index)].c_str());
+        }
     }
 }
 
