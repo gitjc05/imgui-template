@@ -1,9 +1,17 @@
+/**
+ * @file texture_2d.cpp
+ * @brief OpenGL texture allocation and upload implementation.
+ */
+
 #include "texture_2d.h"
 
 #include <stdexcept>
 #include <utility>
 
 namespace {
+/**
+ * @brief Maps external pixel formats to sized internal texture formats.
+ */
 GLint internalFormatFor(GLenum pixelFormat) {
     switch (pixelFormat) {
     case GL_RED:
@@ -19,6 +27,9 @@ GLint internalFormatFor(GLenum pixelFormat) {
     }
 }
 
+/**
+ * @brief Returns the 8-bit channel count for a supported external format.
+ */
 GLint channelCountFor(GLenum pixelFormat) {
     switch (pixelFormat) {
     case GL_RED:

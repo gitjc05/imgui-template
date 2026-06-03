@@ -1,3 +1,8 @@
+/**
+ * @file ui_update.cpp
+ * @brief Single-producer/single-consumer UI update queue implementation.
+ */
+
 #include "ui_update.h"
 
 #include <utility>

@@ -1,3 +1,8 @@
+/**
+ * @file opencv_texture.cpp
+ * @brief OpenCV mat validation and texture upload dispatch.
+ */
+
 #include "opencv_texture.h"
 
 #include <stdexcept>

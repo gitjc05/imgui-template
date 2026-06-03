@@ -1,3 +1,8 @@
+/**
+ * @file app_ui.cpp
+ * @brief Implementation of the primary image and text-panel ImGui workspace.
+ */
+
 #include "app_ui.h"
 
 #include <algorithm>

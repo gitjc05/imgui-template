@@ -1,3 +1,8 @@
+/**
+ * @file main.cpp
+ * @brief Application entry point and single-threaded queue-handoff demo.
+ */
+
 #include <cstdint>
 #include <iostream>
 #include <string>
@@ -21,10 +26,16 @@ namespace {
 constexpr int kImageWidth = 512;
 constexpr int kImageHeight = 384;
 
+/**
+ * @brief Logs GLFW errors to stderr.
+ */
 void glfwErrorCallback(int error, const char* description) {
     std::cerr << "GLFW error " << error << ": " << description << '\n';
 }
 
+/**
+ * @brief Creates the sample 512x384 BGR image published through the UI queue.
+ */
 cv::Mat makeDemoImage() {
     cv::Mat image(kImageHeight, kImageWidth, CV_8UC3);
     for (int y = 0; y < kImageHeight; ++y) {
@@ -40,6 +51,9 @@ cv::Mat makeDemoImage() {
     return image;
 }
 
+/**
+ * @brief Builds sample text items for the scrollable panels.
+ */
 std::vector<std::string> makeItems(const std::string& label, int count) {
     std::vector<std::string> items;
     items.reserve(static_cast<std::size_t>(count));
@@ -50,6 +64,9 @@ std::vector<std::string> makeItems(const std::string& label, int count) {
 }
 } // namespace
 
+/**
+ * @brief Initializes GLFW/ImGui, drains queued updates, and runs the render loop.
+ */
 int main() {
     glfwSetErrorCallback(glfwErrorCallback);
     if (glfwInit() == GLFW_FALSE) {
