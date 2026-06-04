@@ -47,6 +47,47 @@ Dear ImGui. Repeated images with the same format and dimensions use
 GUI-thread clone. The text panels use `ImGuiListClipper` so only visible rows
 are submitted each frame.
 
+## Assignment Module
+
+The standalone `assignment` static library is separate from the ImGui
+executable. It contains:
+
+- `LAPJV` in `include/lapjv.h` for square cost matrices.
+- Point-distance and rectangular padding helpers in
+  `include/assignment_cost_matrix.h`.
+
+The solver takes `std::vector<std::vector<double>>` costs and populates
+`rowToCol` and `colToRow`:
+
+```cpp
+LAPJV solver;
+std::vector<int> rowToCol;
+std::vector<int> colToRow;
+
+const double totalCost = solver.solve(costMatrix, rowToCol, colToRow);
+```
+
+For mismatched point sets, build Euclidean `cv::Point2i` costs and pad to a
+square matrix with zero-cost dummy rows or columns:
+
+```cpp
+const PaddedCostMatrix padded =
+    buildPaddedPointDistanceCostMatrix(sourcePoints, targetPoints);
+
+solver.solve(padded.costs, rowToCol, colToRow);
+
+const std::vector<int> originalRows =
+    trimRowAssignments(rowToCol, padded.originalRows, padded.originalCols);
+```
+
+Assignments to dummy rows or columns trim back to `-1`. The smoke-test target is
+kept out of the default build and can be run explicitly:
+
+```bat
+cmake --build out\build\release --target lapjv_smoke_test
+out\build\release\lapjv_smoke_test.exe
+```
+
 ## Build
 
 From a regular Windows terminal:

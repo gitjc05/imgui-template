@@ -29,6 +29,13 @@ target_include_directories(imgui PUBLIC
 )
 target_link_libraries(imgui PUBLIC glfw glad opengl32)
 
+add_library(assignment STATIC
+    src/assignment_cost_matrix.cpp
+    src/lapjv.cpp
+)
+target_include_directories(assignment PUBLIC include ${OpenCV_INCLUDE_DIRS})
+target_compile_features(assignment PUBLIC cxx_std_20)
+
 add_executable(imgui_template
     src/app_ui.cpp
     src/main.cpp
@@ -40,6 +47,9 @@ target_include_directories(imgui_template PRIVATE include ${OpenCV_INCLUDE_DIRS}
 target_compile_features(imgui_template PRIVATE cxx_std_20)
 target_link_libraries(imgui_template PRIVATE imgui ${OpenCV_LIBS} gdi32 user32 shell32)
 
+add_executable(lapjv_smoke_test EXCLUDE_FROM_ALL tests/lapjv_smoke_test.cpp)
+target_link_libraries(lapjv_smoke_test PRIVATE assignment)
+
 if(TARGET opencv_world)
     add_custom_command(TARGET imgui_template POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -50,4 +60,6 @@ endif()
 
 if(MSVC)
     target_compile_options(imgui_template PRIVATE /W4 /permissive-)
+    target_compile_options(assignment PRIVATE /W4 /permissive-)
+    target_compile_options(lapjv_smoke_test PRIVATE /W4 /permissive-)
 endif()
